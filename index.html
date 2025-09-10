@@ -1,0 +1,2661 @@
+<!DOCTYPE html>
+<!DOCTYPE html>  
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABSEN DIGITAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        body {
+            background: #FFB6C1; /* Baby Pink untuk background utama */
+            min-height: 100vh;
+        }
+
+        /* Splash screen */
+        #splash {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #FFB6C1; /* Baby Pink */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 99999;
+            flex-direction: column;
+            color: white;
+            font-weight: 700;
+            font-size: 24px;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+        #splash.fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+        .spinner {
+            margin-top: 20px;
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top: 5px solid #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Teks putih solid */
+        .white-text {
+            color: #ffffff;
+            text-align: center;
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Splash / Loading Screen -->
+    <div id="splash">
+        <img src="img/logo.png" 
+             alt="Logo Sekolah" 
+             style="width:150px; height:auto; margin-bottom:15px;">
+        <div class="white-text">
+            ABSEN DIGITAL <br> SDN RANCAHILIR
+        </div>
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Konten utama web kamu -->
+    <!-- Semua kode aplikasi absen kamu taruh di sini -->
+    
+    <script>
+      window.addEventListener("load", function() {
+        setTimeout(() => {
+          document.getElementById("splash").classList.add("fade-out");
+        }, 2500); // tampil 2,5 detik lalu hilang
+      });
+    </script>
+</body>
+</html>
+
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABSEN SISWA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/jspdf@latest/dist/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/jspdf-autotable@latest/dist/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        .tab-active {
+            background: linear-gradient(135deg, #f9a8d4, #f472b6);
+            color: white;
+        }
+        .tab-inactive {
+            background: #fdf2f8;
+            color: #be185d;
+        }
+        .btn-status {
+            transition: all 0.3s ease;
+        }
+        .btn-hadir { background-color: #22c55e; }
+        .btn-sakit { background-color: #3b82f6; }
+        .btn-izin { background-color: #eab308; }
+        .btn-alpa { background-color: #ef4444; }
+        .holiday-display {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            color: white;
+        }
+        .sunday-holiday {
+            background: linear-gradient(135deg, #8b5cf6, #a855f7);
+        }
+        .calendar-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .status-saving {
+            animation: blinkRed 1s infinite;
+        }
+        .status-success {
+            animation: blinkGreen 2s infinite;
+        }
+        .status-blue {
+            animation: blinkBlue 1.5s infinite;
+        }
+        @keyframes blinkRed {
+            0%, 50% { color: #ef4444; }
+            51%, 100% { color: #ffffff; }
+        }
+        @keyframes blinkGreen {
+            0%, 50% { color: #22c55e; }
+            51%, 100% { color: #ffffff; }
+        }
+        @keyframes blinkBlue {
+            0%, 50% { color: #3b82f6; }
+            51%, 100% { color: #ffffff; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-pink-200 to-pink-300 min-h-screen">
+    <div class="max-w-md mx-auto bg-white min-h-screen shadow-xl relative">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-pink-300 to-pink-400 text-white p-4 text-center relative">
+            <h1 class="text-xl font-bold">ABSEN SISWA</h1>
+            <p class="text-xs font-medium opacity-90">DIGITAL</p>
+            
+            <!-- Auto Save Status - Bottom Right of Header -->
+            <div id="autosaveStatus" class="absolute bottom-1 right-1 bg-gray-800 text-white px-1 py-0.5 rounded text-xs font-medium status-blue shadow-sm opacity-80">🔵 AUTO</div>
+        </div>
+
+        <!-- School Info -->
+        <div class="p-4 bg-gradient-to-r from-pink-50 to-pink-100 border-b">
+            <div class="grid grid-cols-2 gap-2 text-sm">
+                <div>
+                    <label class="font-semibold text-pink-700">🏫 NAMA SEKOLAH:</label>
+                    <input type="text" id="namaSekolah" class="w-full p-1 border rounded text-xs" placeholder="Masukkan nama sekolah">
+                </div>
+                <div>
+                    <label class="font-semibold text-pink-700">🎓 KELAS:</label>
+                    <input type="text" id="kelas" class="w-full p-1 border rounded text-xs" placeholder="Masukkan kelas">
+                </div>
+                <div>
+                    <label class="font-semibold text-pink-700">👨‍🏫 WALI KELAS:</label>
+                    <input type="text" id="waliKelas" class="w-full p-1 border rounded text-xs" placeholder="Masukkan wali kelas">
+                </div>
+                <div>
+                    <label class="font-semibold text-pink-700">👥 JUMLAH SISWA:</label>
+                    <input type="text" id="jumlahSiswa" class="w-full p-1 border rounded text-xs bg-gray-100" readonly>
+                </div>
+            </div>
+        </div>
+
+        <!-- Date Time Info -->
+        <div class="p-3 bg-white border-b flex justify-between items-center text-sm">
+            <div class="flex items-center space-x-4">
+                <div class="border-r pr-4">
+                    <span class="font-semibold text-pink-700">HARI:</span>
+                    <span id="currentDay" class="ml-1"></span>
+                </div>
+                <div class="border-r pr-4">
+                    <span class="font-semibold text-pink-700">TANGGAL:</span>
+                    <span id="currentDate" class="ml-1"></span>
+                </div>
+                <div>
+                    <span class="font-semibold text-pink-700">JAM:</span>
+                    <span id="currentTime" class="ml-1"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex bg-gray-100 overflow-x-auto">
+            <button onclick="showTab('dataSiswa')" id="tab-dataSiswa" class="tab-active px-3 py-2 text-xs font-semibold whitespace-nowrap">DATA SISWA</button>
+            <button onclick="showTab('absen')" id="tab-absen" class="tab-inactive px-3 py-2 text-xs font-semibold whitespace-nowrap">ABSEN</button>
+            <button onclick="showTab('riwayat')" id="tab-riwayat" class="tab-inactive px-3 py-2 text-xs font-semibold whitespace-nowrap">RIWAYAT</button>
+            <button onclick="showTab('statistik')" id="tab-statistik" class="tab-inactive px-3 py-2 text-xs font-semibold whitespace-nowrap">REKAP</button>
+            <button onclick="showTab('rekap')" id="tab-rekap" class="tab-inactive px-3 py-2 text-xs font-semibold whitespace-nowrap">UNDUH / KIRIM</button>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="p-4">
+            <!-- Data Siswa Tab -->
+            <div id="content-dataSiswa" class="tab-content">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-pink-700">👨‍🎓 DATA SISWA</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="showUploadPopup()" class="bg-gradient-to-r from-blue-400 to-blue-500 text-white px-3 py-2 rounded-lg text-xs font-semibold">📁 UPLOAD DATA</button>
+                        <button onclick="showAddStudentPopup()" class="bg-gradient-to-r from-pink-400 to-pink-500 text-white px-3 py-2 rounded-lg text-xs font-semibold">➕ TAMBAH SISWA</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full border border-gray-300 text-sm">
+                        <thead class="bg-gradient-to-r from-pink-100 to-pink-200">
+                            <tr>
+                                <th class="border p-2 text-xs">NO</th>
+                                <th class="border p-2 text-xs">NAMA SISWA</th>
+                                <th class="border p-2 text-xs">NIS</th>
+                                <th class="border p-2 text-xs">JENIS KELAMIN</th>
+                                <th class="border p-2 text-xs">AKSI</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Absen Tab -->
+            <div id="content-absen" class="tab-content hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-pink-700">✅ ABSEN HARIAN</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="showCalendarPopup()" class="bg-gradient-to-r from-pink-400 to-pink-500 text-white px-3 py-2 rounded-lg text-xs font-semibold">📅 PILIH TANGGAL</button>
+                        <button onclick="toggleHoliday()" id="holidayBtn" class="bg-yellow-500 text-white px-3 py-2 rounded-lg text-xs font-semibold">🏖️ LIBUR</button>
+                    </div>
+                </div>
+                
+                <div class="mb-4 p-3 bg-gradient-to-r from-pink-50 to-pink-100 rounded-lg">
+                    <div class="text-center">
+                        <span class="font-semibold text-pink-700">TANGGAL ABSEN: </span>
+                        <span id="selectedDate" class="font-bold"></span>
+                    </div>
+                </div>
+
+                <div id="attendanceContent">
+                    <div class="flex justify-between items-center mb-4">
+                        <button onclick="markAllPresent()" class="bg-green-500 text-white px-3 py-2 rounded-lg text-xs font-semibold">✅ HADIR SEMUA</button>
+                        <div class="flex space-x-2">
+                            <button onclick="saveAttendance()" id="saveAttendanceBtn" class="bg-blue-500 text-white px-3 py-2 rounded-lg text-xs font-semibold">💾 SIMPAN ABSEN</button>
+                            <button onclick="editAttendance()" id="editAttendanceBtn" class="bg-orange-500 text-white px-3 py-2 rounded-lg text-xs font-semibold hidden">✏️ EDIT ABSEN</button>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full border border-gray-300 text-sm">
+                            <thead class="bg-gradient-to-r from-pink-100 to-pink-200">
+                                <tr>
+                                    <th class="border p-2 text-xs">NO</th>
+                                    <th class="border p-2 text-xs">NAMA SISWA</th>
+                                    <th class="border p-2 text-xs">ABSEN</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendanceTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="holidayContent" class="hidden">
+                    <div class="holiday-display" id="holidayDisplay">
+                        <h3 class="text-2xl font-bold mb-4">🏖️ HARI LIBUR 🏖️</h3>
+                        <p class="text-lg">Tidak ada kegiatan belajar mengajar</p>
+                        <p class="text-sm mt-2" id="holidayDate"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Riwayat Tab -->
+            <div id="content-riwayat" class="tab-content hidden">
+                <h2 class="text-lg font-bold text-pink-700 mb-4">📊 RIWAYAT ABSEN</h2>
+                
+                <div class="flex space-x-2 mb-4">
+                    <select id="monthSelect" class="border rounded p-2 text-sm" onchange="loadHistory()">
+                        <option value="0">Januari</option>
+                        <option value="1">Februari</option>
+                        <option value="2">Maret</option>
+                        <option value="3">April</option>
+                        <option value="4">Mei</option>
+                        <option value="5">Juni</option>
+                        <option value="6">Juli</option>
+                        <option value="7">Agustus</option>
+                        <option value="8">September</option>
+                        <option value="9">Oktober</option>
+                        <option value="10">November</option>
+                        <option value="11">Desember</option>
+                    </select>
+                    <select id="yearSelect" class="border rounded p-2 text-sm" onchange="loadHistory()">
+                        <option value="2025">2025</option>
+                        <option value="2026">2026</option>
+                        <option value="2027">2027</option>
+                        <option value="2028">2028</option>
+                        <option value="2029">2029</option>
+                        <option value="2030">2030</option>
+                    </select>
+                </div>
+
+                <div class="relative">
+                    <div class="flex">
+                        <!-- Fixed columns (NO and NAMA) -->
+                        <div class="flex-shrink-0 bg-white z-10">
+                            <table class="border border-gray-300 text-xs">
+                                <thead class="bg-gradient-to-r from-pink-100 to-pink-200">
+                                    <tr>
+                                        <th class="border p-1 w-12">NO</th>
+                                        <th class="border p-1" id="nameColumnHeader">NAMA SISWA</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyFixedBody">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Scrollable columns (dates) -->
+                        <div class="overflow-x-auto flex-1">
+                            <table class="border border-gray-300 text-xs">
+                                <thead class="bg-gradient-to-r from-pink-100 to-pink-200">
+                                    <tr id="historyScrollHeader">
+                                    </tr>
+                                </thead>
+                                <tbody id="historyScrollBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Legend for history symbols -->
+                <div class="mt-4 p-3 bg-gradient-to-r from-pink-50 to-pink-100 rounded-lg">
+                    <div class="grid grid-cols-3 gap-1 text-xs">
+                        <div class="flex items-center space-x-1">
+                            <span class="w-5 h-5 bg-green-200 text-green-800 border rounded flex items-center justify-center text-xs font-bold">H</span>
+                            <span>HADIR</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <span class="w-5 h-5 bg-blue-200 text-blue-800 border rounded flex items-center justify-center text-xs font-bold">S</span>
+                            <span>SAKIT</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <span class="w-5 h-5 bg-yellow-200 text-yellow-800 border rounded flex items-center justify-center text-xs font-bold">I</span>
+                            <span>IZIN</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <span class="w-5 h-5 bg-red-200 text-red-800 border rounded flex items-center justify-center text-xs font-bold">A</span>
+                            <span>ALPA</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <span class="w-5 h-5 bg-purple-200 text-purple-800 border rounded flex items-center justify-center text-xs font-bold">M</span>
+                            <span>MINGGU</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <span class="w-5 h-5 bg-black text-white border rounded flex items-center justify-center text-xs font-bold">L</span>
+                            <span>LIBUR</span>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistik Tab -->
+            <div id="content-statistik" class="tab-content hidden">
+                <h2 class="text-lg font-bold text-pink-700 mb-4">📈 REKAP KEHADIRAN</h2>
+                
+                <div class="flex space-x-2 mb-4">
+                    <select id="statMonthSelect" class="border rounded p-2 text-sm" onchange="loadStatistics()">
+                        <option value="all">Semua Data</option>
+                        <option value="0">Januari</option>
+                        <option value="1">Februari</option>
+                        <option value="2">Maret</option>
+                        <option value="3">April</option>
+                        <option value="4">Mei</option>
+                        <option value="5">Juni</option>
+                        <option value="6">Juli</option>
+                        <option value="7">Agustus</option>
+                        <option value="8">September</option>
+                        <option value="9">Oktober</option>
+                        <option value="10">November</option>
+                        <option value="11">Desember</option>
+                    </select>
+                    <select id="statYearSelect" class="border rounded p-2 text-sm" onchange="loadStatistics()">
+                        <option value="all">Semua Data</option>
+                        <option value="2025">2025</option>
+                        <option value="2026">2026</option>
+                        <option value="2027">2027</option>
+                        <option value="2028">2028</option>
+                        <option value="2029">2029</option>
+                        <option value="2030">2030</option>
+                    </select>
+                </div>
+                
+                <div class="mb-4">
+                    <select id="statStudentSelect" class="border rounded p-2 text-sm w-full" onchange="loadStatistics()">
+                        <option value="all">Semua Siswa</option>
+                    </select>
+                </div>
+
+                <div id="statistikContent">
+                    <p class="text-center text-gray-500">Belum ada data siswa</p>
+                </div>
+            </div>
+
+            <!-- Rekap Tab -->
+            <div id="content-rekap" class="tab-content hidden">
+                <h2 class="text-lg font-bold text-pink-700 mb-4">📥 UNDUH / KIRIM LAPORAN</h2>
+                <div id="rekapContent" class="space-y-6">
+                    
+                    <!-- Download Riwayat Section -->
+                    <div class="bg-gradient-to-r from-blue-50 to-blue-100 p-4 rounded-lg border-l-4 border-blue-500">
+                        <div class="flex items-center mb-3">
+                            <span class="text-2xl mr-3">📊</span>
+                            <h3 class="text-lg font-bold text-blue-700">DOWNLOAD RIWAYAT</h3>
+                        </div>
+                        <p class="text-sm text-blue-600 mb-4">Download data kehadiran harian dalam format CSV</p>
+                        
+                        <div class="grid grid-cols-2 gap-2 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-blue-700 mb-1">BULAN:</label>
+                                <select id="historyMonthSelect" class="w-full border rounded p-2 text-sm">
+                                    <option value="all">Semua Bulan</option>
+                                    <option value="0">Januari</option>
+                                    <option value="1">Februari</option>
+                                    <option value="2">Maret</option>
+                                    <option value="3">April</option>
+                                    <option value="4">Mei</option>
+                                    <option value="5">Juni</option>
+                                    <option value="6">Juli</option>
+                                    <option value="7">Agustus</option>
+                                    <option value="8">September</option>
+                                    <option value="9">Oktober</option>
+                                    <option value="10">November</option>
+                                    <option value="11">Desember</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-blue-700 mb-1">TAHUN:</label>
+                                <select id="historyYearSelect" class="w-full border rounded p-2 text-sm">
+                                    <option value="all">Semua Tahun</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2027">2027</option>
+                                    <option value="2028">2028</option>
+                                    <option value="2029">2029</option>
+                                    <option value="2030">2030</option>
+                                </select>
+                            </div>
+
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="downloadHistory('excel')" class="bg-gradient-to-r from-green-500 to-green-600 text-white p-3 rounded-lg font-semibold hover:from-green-600 hover:to-green-700 transition-all">
+                                📊 EXCEL
+                            </button>
+                            <button onclick="downloadHistory('pdf')" class="bg-gradient-to-r from-red-500 to-red-600 text-white p-3 rounded-lg font-semibold hover:from-red-600 hover:to-red-700 transition-all">
+                                📄 PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Download Rekap Section -->
+                    <div class="bg-gradient-to-r from-green-50 to-green-100 p-4 rounded-lg border-l-4 border-green-500">
+                        <div class="flex items-center mb-3">
+                            <span class="text-2xl mr-3">📈</span>
+                            <h3 class="text-lg font-bold text-green-700">DOWNLOAD REKAP</h3>
+                        </div>
+                        <p class="text-sm text-green-600 mb-4">Download ringkasan statistik kehadiran dalam format CSV</p>
+                        
+                        <div class="grid grid-cols-2 gap-2 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-green-700 mb-1">BULAN:</label>
+                                <select id="summaryMonthSelect" class="w-full border rounded p-2 text-sm">
+                                    <option value="all">Semua Bulan</option>
+                                    <option value="0">Januari</option>
+                                    <option value="1">Februari</option>
+                                    <option value="2">Maret</option>
+                                    <option value="3">April</option>
+                                    <option value="4">Mei</option>
+                                    <option value="5">Juni</option>
+                                    <option value="6">Juli</option>
+                                    <option value="7">Agustus</option>
+                                    <option value="8">September</option>
+                                    <option value="9">Oktober</option>
+                                    <option value="10">November</option>
+                                    <option value="11">Desember</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-green-700 mb-1">TAHUN:</label>
+                                <select id="summaryYearSelect" class="w-full border rounded p-2 text-sm">
+                                    <option value="all">Semua Tahun</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2027">2027</option>
+                                    <option value="2028">2028</option>
+                                    <option value="2029">2029</option>
+                                    <option value="2030">2030</option>
+                                </select>
+                            </div>
+
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="downloadSummary('excel')" class="bg-gradient-to-r from-green-500 to-green-600 text-white p-3 rounded-lg font-semibold hover:from-green-600 hover:to-green-700 transition-all">
+                                📊 EXCEL
+                            </button>
+                            <button onclick="downloadSummary('pdf')" class="bg-gradient-to-r from-red-500 to-red-600 text-white p-3 rounded-lg font-semibold hover:from-red-600 hover:to-red-700 transition-all">
+                                📄 PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kirim Laporan Section -->
+                    <div class="bg-gradient-to-r from-purple-50 to-purple-100 p-4 rounded-lg border-l-4 border-purple-500">
+                        <div class="flex items-center mb-3">
+                            <span class="text-2xl mr-3">📧</span>
+                            <h3 class="text-lg font-bold text-purple-700">KIRIM LAPORAN</h3>
+                        </div>
+                        <p class="text-sm text-purple-600 mb-4">Kirim laporan kehadiran via Email atau WhatsApp</p>
+                        
+                        <div class="grid grid-cols-2 gap-2 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-purple-700 mb-1">BULAN:</label>
+                                <select id="sendMonthSelect" class="w-full border rounded p-2 text-sm">
+                                    <option value="all">Semua Bulan</option>
+                                    <option value="0">Januari</option>
+                                    <option value="1">Februari</option>
+                                    <option value="2">Maret</option>
+                                    <option value="3">April</option>
+                                    <option value="4">Mei</option>
+                                    <option value="5">Juni</option>
+                                    <option value="6">Juli</option>
+                                    <option value="7">Agustus</option>
+                                    <option value="8">September</option>
+                                    <option value="9">Oktober</option>
+                                    <option value="10">November</option>
+                                    <option value="11">Desember</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-purple-700 mb-1">TAHUN:</label>
+                                <select id="sendYearSelect" class="w-full border rounded p-2 text-sm">
+                                    <option value="all">Semua Tahun</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2027">2027</option>
+                                    <option value="2028">2028</option>
+                                    <option value="2029">2029</option>
+                                    <option value="2030">2030</option>
+                                </select>
+                            </div>
+
+                        </div>
+                        
+                        <button onclick="showSendOptions()" class="w-full bg-gradient-to-r from-purple-500 to-purple-600 text-white p-3 rounded-lg font-semibold hover:from-purple-600 hover:to-purple-700 transition-all">
+                            📤 KIRIM LAPORAN
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Student Popup -->
+    <div id="addStudentPopup" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg p-6 w-full max-w-sm">
+                <h3 class="text-lg font-bold text-teal-700 mb-4">➕ TAMBAH SISWA BARU</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-teal-700 mb-1">👤 NAMA SISWA:</label>
+                        <input type="text" id="studentName" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-teal-700 mb-1">🆔 NIS:</label>
+                        <input type="number" id="studentNIS" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-teal-700 mb-2">⚧️ JENIS KELAMIN:</label>
+                        <div class="flex space-x-2">
+                            <button onclick="selectGender('L')" id="genderL" class="flex-1 p-2 border rounded bg-gray-100">👨 LAKI-LAKI</button>
+                            <button onclick="selectGender('P')" id="genderP" class="flex-1 p-2 border rounded bg-gray-100">👩 PEREMPUAN</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex mt-6">
+                    <button onclick="closeAddStudentPopup()" class="w-full bg-gray-500 text-white p-2 rounded font-semibold">KEMBALI</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Student Popup -->
+    <div id="editStudentPopup" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg p-6 w-full max-w-sm">
+                <h3 class="text-lg font-bold text-teal-700 mb-4">✏️ EDIT DATA SISWA</h3>
+                <p class="text-xs text-red-600 mb-4">* CATATAN: Hapus nama di kolom nama siswa untuk menghapus data siswa</p>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-teal-700 mb-1">👤 NAMA SISWA:</label>
+                        <input type="text" id="editStudentName" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-teal-700 mb-1">🆔 NIS:</label>
+                        <input type="number" id="editStudentNIS" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-teal-700 mb-2">⚧️ JENIS KELAMIN:</label>
+                        <div class="flex space-x-2">
+                            <button onclick="selectEditGender('L')" id="editGenderL" class="flex-1 p-2 border rounded bg-gray-100">👨 LAKI-LAKI</button>
+                            <button onclick="selectEditGender('P')" id="editGenderP" class="flex-1 p-2 border rounded bg-gray-100">👩 PEREMPUAN</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex space-x-2 mt-6">
+                    <button onclick="closeEditStudentPopup()" class="flex-1 bg-gray-500 text-white p-2 rounded font-semibold">KEMBALI</button>
+                    <button onclick="updateStudent()" class="flex-1 bg-gradient-to-r from-teal-500 to-teal-600 text-white p-2 rounded font-semibold">SIMPAN</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar Popup -->
+    <div id="calendarPopup" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="calendar-popup bg-white p-6 w-full max-w-sm">
+                <h3 class="text-lg font-bold text-teal-700 mb-4 text-center">📅 PILIH TANGGAL</h3>
+                <div class="flex justify-between items-center mb-4">
+                    <button onclick="changeMonth(-1)" class="bg-teal-500 text-white px-3 py-1 rounded">‹</button>
+                    <span id="calendarMonthYear" class="font-semibold"></span>
+                    <button onclick="changeMonth(1)" class="bg-teal-500 text-white px-3 py-1 rounded">›</button>
+                </div>
+                <div class="grid grid-cols-7 gap-1 mb-4">
+                    <div class="text-center text-xs font-semibold p-2">MIN</div>
+                    <div class="text-center text-xs font-semibold p-2">SEN</div>
+                    <div class="text-center text-xs font-semibold p-2">SEL</div>
+                    <div class="text-center text-xs font-semibold p-2">RAB</div>
+                    <div class="text-center text-xs font-semibold p-2">KAM</div>
+                    <div class="text-center text-xs font-semibold p-2">JUM</div>
+                    <div class="text-center text-xs font-semibold p-2">SAB</div>
+                </div>
+                <div id="calendarDays" class="grid grid-cols-7 gap-1 mb-4">
+                </div>
+                <button onclick="closeCalendarPopup()" class="w-full bg-gray-500 text-white p-2 rounded font-semibold">TUTUP</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Data Popup -->
+    <div id="uploadPopup" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg p-6 w-full max-w-md">
+                <h3 class="text-lg font-bold text-blue-700 mb-4">📁 UPLOAD DATA SISWA</h3>
+                
+                <div class="mb-4 p-3 bg-blue-50 rounded-lg">
+                    <h4 class="font-semibold text-blue-700 mb-2">📋 FORMAT FILE YANG DIDUKUNG:</h4>
+                    <ul class="text-sm text-blue-600 space-y-1">
+                        <li>• File Excel (.xlsx, .xls)</li>
+                        <li>• File CSV (.csv)</li>
+                        <li>• File Text (.txt)</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-4 p-3 bg-yellow-50 rounded-lg border-l-4 border-yellow-400">
+                    <h4 class="font-semibold text-yellow-700 mb-2">⚠️ FORMAT DATA:</h4>
+                    <p class="text-sm text-yellow-600 mb-2">File harus memiliki kolom dengan urutan:</p>
+                    <p class="text-xs text-yellow-600 font-mono bg-yellow-100 p-2 rounded">NAMA | NIS | JENIS_KELAMIN</p>
+                    <p class="text-xs text-yellow-600 mt-2">Jenis Kelamin: L (Laki-laki) atau P (Perempuan)</p>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-blue-700 mb-2">PILIH FILE:</label>
+                    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.txt" class="w-full p-2 border rounded">
+                </div>
+                
+                <div class="mb-4">
+                    <label class="flex items-center space-x-2">
+                        <input type="checkbox" id="replaceData" class="rounded">
+                        <span class="text-sm text-red-600">🔄 Ganti semua data siswa yang ada (hapus data lama)</span>
+                    </label>
+                </div>
+                
+                <div class="flex space-x-2">
+                    <button onclick="closeUploadPopup()" class="flex-1 bg-gray-500 text-white p-2 rounded font-semibold">BATAL</button>
+                    <button onclick="processUploadedFile()" class="flex-1 bg-blue-500 text-white p-2 rounded font-semibold">📁 UPLOAD</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send Options Popup -->
+    <div id="sendOptionsPopup" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg p-6 w-full max-w-sm">
+                <h3 class="text-lg font-bold text-purple-700 mb-4">PILIH METODE PENGIRIMAN</h3>
+                
+                <div class="space-y-4">
+                    <!-- Email Option -->
+                    <div class="border rounded-lg p-4">
+                        <div class="flex items-center mb-3">
+                            <span class="text-2xl mr-3">📧</span>
+                            <h4 class="font-bold text-blue-700">KIRIM VIA EMAIL</h4>
+                        </div>
+                        <p class="text-sm text-blue-600 mb-3">Langsung buka aplikasi email dengan laporan siap kirim</p>
+                        <button onclick="sendViaEmail()" class="w-full bg-blue-500 text-white p-2 rounded font-semibold hover:bg-blue-600">
+                            📧 KIRIM EMAIL
+                        </button>
+                    </div>
+
+                    <!-- WhatsApp Option -->
+                    <div class="border rounded-lg p-4">
+                        <div class="flex items-center mb-3">
+                            <span class="text-2xl mr-3">📱</span>
+                            <h4 class="font-bold text-green-700">KIRIM VIA WHATSAPP</h4>
+                        </div>
+                        <p class="text-sm text-green-600 mb-3">Langsung buka WhatsApp dengan laporan siap kirim</p>
+                        <button onclick="sendViaWhatsApp()" class="w-full bg-green-500 text-white p-2 rounded font-semibold hover:bg-green-600">
+                            📱 KIRIM WHATSAPP
+                        </button>
+                    </div>
+                </div>
+
+                <button onclick="closeSendOptionsPopup()" class="w-full bg-gray-500 text-white p-2 rounded font-semibold mt-4">KEMBALI</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let students = [];
+        let attendance = {};
+        let holidays = new Set();
+        let currentEditingStudent = null;
+        let selectedGender = '';
+        let selectedEditGender = '';
+        let currentCalendarDate = new Date();
+        let selectedAttendanceDate = new Date();
+        let attendanceSaved = false;
+        let autosaveTimeout = null;
+        let lastSaveTime = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDataFromStorage();
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            updateSelectedDate();
+            loadStudentTable();
+            loadAttendanceTable();
+            
+            // Set current month/year in selects
+            const now = new Date();
+            document.getElementById('monthSelect').value = now.getMonth();
+            document.getElementById('yearSelect').value = now.getFullYear();
+            document.getElementById('statMonthSelect').value = now.getMonth();
+            document.getElementById('statYearSelect').value = now.getFullYear();
+            document.getElementById('historyMonthSelect').value = now.getMonth();
+            document.getElementById('historyYearSelect').value = now.getFullYear();
+            document.getElementById('summaryMonthSelect').value = now.getMonth();
+            document.getElementById('summaryYearSelect').value = now.getFullYear();
+            document.getElementById('sendMonthSelect').value = now.getMonth();
+            document.getElementById('sendYearSelect').value = now.getFullYear();
+            
+            // Show welcome message if first time
+            if (!localStorage.getItem('absenSiswaData')) {
+                showAutosaveNotification('🔵 AUTO SAVE', 'blue', 0);
+            }
+        });
+
+        // Autosave Functions
+        function saveDataToStorage() {
+            try {
+                const dataToSave = {
+                    students: students,
+                    attendance: attendance,
+                    holidays: Array.from(holidays),
+                    schoolInfo: {
+                        namaSekolah: document.getElementById('namaSekolah').value,
+                        kelas: document.getElementById('kelas').value,
+                        waliKelas: document.getElementById('waliKelas').value
+                    },
+                    lastSaved: new Date().toISOString()
+                };
+                
+                localStorage.setItem('absenSiswaData', JSON.stringify(dataToSave));
+                lastSaveTime = new Date();
+                return true;
+            } catch (error) {
+                console.error('Error saving data:', error);
+                return false;
+            }
+        }
+
+        function loadDataFromStorage() {
+            try {
+                const savedData = localStorage.getItem('absenSiswaData');
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    
+                    students = data.students || [];
+                    attendance = data.attendance || {};
+                    holidays = new Set(data.holidays || []);
+                    
+                    if (data.schoolInfo) {
+                        document.getElementById('namaSekolah').value = data.schoolInfo.namaSekolah || '';
+                        document.getElementById('kelas').value = data.schoolInfo.kelas || '';
+                        document.getElementById('waliKelas').value = data.schoolInfo.waliKelas || '';
+                    }
+                    
+                    updateStudentCount();
+                    updateStudentDropdown();
+                    
+                    if (data.lastSaved) {
+                        lastSaveTime = new Date(data.lastSaved);
+                        const timeAgo = getTimeAgo(lastSaveTime);
+                        showAutosaveNotification(`🔵 AUTO SAVE - DIMUAT ${timeAgo}`, 'blue', 2000);
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+
+        function triggerAutosave() {
+            // Clear existing timeout
+            if (autosaveTimeout) {
+                clearTimeout(autosaveTimeout);
+            }
+            
+            // Show saving notification
+            showAutosaveNotification('🔴 AUTO SAVE - MENYIMPAN...', 'saving', 0);
+            
+            // Set timeout for actual save
+            autosaveTimeout = setTimeout(() => {
+                const success = saveDataToStorage();
+                if (success) {
+                    const now = new Date();
+                    const timeString = now.toLocaleTimeString('id-ID', { 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                    });
+                    showAutosaveNotification(`🟢 AUTO SAVE - TERSIMPAN ${timeString}`, 'success', 2000);
+                } else {
+                    showAutosaveNotification('🔴 AUTO SAVE - GAGAL MENYIMPAN', 'saving', 3000);
+                }
+            }, 1000);
+        }
+
+        function showAutosaveNotification(message, type = 'success', duration = 2000) {
+            const statusElement = document.getElementById('autosaveStatus');
+            
+            // Shorten messages for smaller display
+            let shortMessage = message;
+            if (message.includes('MENYIMPAN')) {
+                shortMessage = '🔴 SAVE';
+            } else if (message.includes('TERSIMPAN')) {
+                const timeMatch = message.match(/(\d{2}:\d{2})/);
+                shortMessage = timeMatch ? `🟢 ${timeMatch[1]}` : '🟢 OK';
+            } else if (message.includes('DIMUAT')) {
+                shortMessage = '🔵 AUTO';
+            } else if (message.includes('GAGAL')) {
+                shortMessage = '🔴 ERR';
+            }
+            
+            // Update text
+            statusElement.textContent = shortMessage;
+            
+            // Remove existing classes
+            statusElement.classList.remove('status-success', 'status-saving', 'status-blue');
+            
+            // Add appropriate class based on type
+            if (type === 'success') {
+                statusElement.classList.add('status-success');
+            } else if (type === 'saving') {
+                statusElement.classList.add('status-saving');
+            } else if (type === 'blue') {
+                statusElement.classList.add('status-blue');
+            }
+            
+            // Auto hide animation after duration (if duration > 0)
+            if (duration > 0) {
+                setTimeout(() => {
+                    hideAutosaveNotification();
+                }, duration);
+            }
+        }
+
+        function hideAutosaveNotification() {
+            const statusElement = document.getElementById('autosaveStatus');
+            statusElement.classList.remove('status-success', 'status-saving');
+            statusElement.classList.add('status-blue');
+            statusElement.textContent = '🔵 AUTO';
+        }
+
+        function getTimeAgo(date) {
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMins / 60);
+            const diffDays = Math.floor(diffHours / 24);
+            
+            if (diffMins < 1) return 'BARU SAJA';
+            if (diffMins < 60) return `${diffMins} MENIT LALU`;
+            if (diffHours < 24) return `${diffHours} JAM LALU`;
+            return `${diffDays} HARI LALU`;
+        }
+
+        // Add event listeners for school info inputs
+        document.addEventListener('DOMContentLoaded', function() {
+            const schoolInputs = ['namaSekolah', 'kelas', 'waliKelas'];
+            schoolInputs.forEach(inputId => {
+                const input = document.getElementById(inputId);
+                if (input) {
+                    input.addEventListener('input', triggerAutosave);
+                }
+            });
+        });
+
+        function updateDateTime() {
+            const now = new Date();
+            const days = ['MINGGU', 'SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU'];
+            
+            document.getElementById('currentDay').textContent = days[now.getDay()];
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('id-ID');
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString('id-ID');
+        }
+
+        function updateSelectedDate() {
+            const days = ['MINGGU', 'SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU'];
+            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            
+            const dayName = days[selectedAttendanceDate.getDay()];
+            const day = selectedAttendanceDate.getDate();
+            const month = months[selectedAttendanceDate.getMonth()];
+            const year = selectedAttendanceDate.getFullYear();
+            
+            document.getElementById('selectedDate').textContent = `${dayName}, ${day} ${month} ${year}`;
+            checkHolidayStatus();
+        }
+
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('[id^="tab-"]').forEach(tab => {
+                tab.className = 'tab-inactive px-3 py-2 text-xs font-semibold whitespace-nowrap';
+            });
+            
+            // Show selected tab content
+            document.getElementById('content-' + tabName).classList.remove('hidden');
+            
+            // Add active class to selected tab
+            document.getElementById('tab-' + tabName).className = 'tab-active px-3 py-2 text-xs font-semibold whitespace-nowrap';
+            
+            // Auto load statistics when switching to statistics tab
+            if (tabName === 'statistik') {
+                loadStatistics();
+            }
+            
+            // Auto load history when switching to history tab
+            if (tabName === 'riwayat') {
+                loadHistory();
+            }
+        }
+
+        function showAddStudentPopup() {
+            document.getElementById('addStudentPopup').classList.remove('hidden');
+            document.getElementById('studentName').value = '';
+            document.getElementById('studentNIS').value = '';
+            selectedGender = '';
+            updateGenderButtons();
+        }
+
+        function closeAddStudentPopup() {
+            document.getElementById('addStudentPopup').classList.add('hidden');
+        }
+
+        function selectGender(gender) {
+            selectedGender = gender;
+            updateGenderButtons();
+            
+            // Auto save and close popup when gender is selected
+            const name = document.getElementById('studentName').value.trim();
+            const nis = document.getElementById('studentNIS').value.trim();
+            
+            if (name && nis && selectedGender) {
+                saveStudent();
+            }
+        }
+
+        function updateGenderButtons() {
+            document.getElementById('genderL').className = selectedGender === 'L' ? 
+                'flex-1 p-2 border rounded bg-blue-500 text-white' : 
+                'flex-1 p-2 border rounded bg-gray-100';
+            document.getElementById('genderP').className = selectedGender === 'P' ? 
+                'flex-1 p-2 border rounded bg-pink-500 text-white' : 
+                'flex-1 p-2 border rounded bg-gray-100';
+        }
+
+        function saveStudent() {
+            const name = document.getElementById('studentName').value.trim();
+            const nis = document.getElementById('studentNIS').value.trim();
+            
+            if (!name || !nis || !selectedGender) {
+                alert('Mohon lengkapi semua data!');
+                return;
+            }
+
+            // Check for duplicate name or NIS
+            const duplicate = students.find(student => 
+                student.name.toLowerCase() === name.toLowerCase() || student.nis === nis
+            );
+            
+            if (duplicate) {
+                alert('Nama atau NIS sudah ada! Mohon gunakan nama dan NIS yang berbeda.');
+                return;
+            }
+
+            students.push({
+                id: Date.now(),
+                name: name,
+                nis: nis,
+                gender: selectedGender
+            });
+
+            students.sort((a, b) => a.name.localeCompare(b.name));
+            updateStudentCount();
+            loadStudentTable();
+            loadAttendanceTable();
+            updateStudentDropdown();
+            triggerAutosave();
+            closeAddStudentPopup();
+        }
+
+        function updateStudentCount() {
+            const totalStudents = students.length;
+            const maleStudents = students.filter(student => student.gender === 'L').length;
+            const femaleStudents = students.filter(student => student.gender === 'P').length;
+            
+            document.getElementById('jumlahSiswa').value = `${totalStudents} | L : ${maleStudents} | P : ${femaleStudents} |`;
+        }
+
+        function loadStudentTable() {
+            const tbody = document.getElementById('studentTableBody');
+            tbody.innerHTML = '';
+            
+            // Calculate optimal width for name column based on longest student name
+            let maxNameLength = 0;
+            students.forEach(student => {
+                if (student.name.length > maxNameLength) {
+                    maxNameLength = student.name.length;
+                }
+            });
+            
+            // Set minimum width of 120px, add 8px per character for longer names
+            const nameColumnWidth = Math.max(120, maxNameLength * 8);
+            
+            students.forEach((student, index) => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td class="border p-2 text-center">${index + 1}</td>
+                    <td class="border p-2 whitespace-nowrap" style="width: ${nameColumnWidth}px; min-width: ${nameColumnWidth}px;">${student.name}</td>
+                    <td class="border p-2 text-center">${student.nis}</td>
+                    <td class="border p-2 text-center">${student.gender === 'L' ? 'LAKI-LAKI' : 'PEREMPUAN'}</td>
+                    <td class="border p-2 text-center">
+                        <button onclick="editStudent(${student.id})" class="bg-orange-500 text-white px-2 py-1 rounded text-xs">EDIT</button>
+                    </td>
+                `;
+            });
+        }
+
+        function editStudent(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            currentEditingStudent = studentId;
+            document.getElementById('editStudentName').value = student.name;
+            document.getElementById('editStudentNIS').value = student.nis;
+            selectedEditGender = student.gender;
+            updateEditGenderButtons();
+            document.getElementById('editStudentPopup').classList.remove('hidden');
+        }
+
+        function selectEditGender(gender) {
+            selectedEditGender = gender;
+            updateEditGenderButtons();
+        }
+
+        function updateEditGenderButtons() {
+            document.getElementById('editGenderL').className = selectedEditGender === 'L' ? 
+                'flex-1 p-2 border rounded bg-blue-500 text-white' : 
+                'flex-1 p-2 border rounded bg-gray-100';
+            document.getElementById('editGenderP').className = selectedEditGender === 'P' ? 
+                'flex-1 p-2 border rounded bg-pink-500 text-white' : 
+                'flex-1 p-2 border rounded bg-gray-100';
+        }
+
+        function updateStudent() {
+            const name = document.getElementById('editStudentName').value.trim();
+            const nis = document.getElementById('editStudentNIS').value.trim();
+            
+            // If name is empty, delete the student
+            if (!name) {
+                students = students.filter(s => s.id !== currentEditingStudent);
+                updateStudentCount();
+                loadStudentTable();
+                loadAttendanceTable();
+                updateStudentDropdown();
+                triggerAutosave();
+                closeEditStudentPopup();
+                return;
+            }
+
+            if (!nis || !selectedEditGender) {
+                alert('Mohon lengkapi semua data!');
+                return;
+            }
+
+            // Check for duplicate name or NIS (excluding current student)
+            const duplicate = students.find(student => 
+                student.id !== currentEditingStudent && 
+                (student.name.toLowerCase() === name.toLowerCase() || student.nis === nis)
+            );
+            
+            if (duplicate) {
+                alert('Nama atau NIS sudah ada! Mohon gunakan nama dan NIS yang berbeda.');
+                return;
+            }
+
+            const studentIndex = students.findIndex(s => s.id === currentEditingStudent);
+            if (studentIndex !== -1) {
+                students[studentIndex] = {
+                    ...students[studentIndex],
+                    name: name,
+                    nis: nis,
+                    gender: selectedEditGender
+                };
+                
+                students.sort((a, b) => a.name.localeCompare(b.name));
+                loadStudentTable();
+                loadAttendanceTable();
+                updateStudentDropdown();
+                triggerAutosave();
+            }
+            
+            closeEditStudentPopup();
+        }
+
+        function closeEditStudentPopup() {
+            document.getElementById('editStudentPopup').classList.add('hidden');
+            currentEditingStudent = null;
+        }
+
+        function showCalendarPopup() {
+            document.getElementById('calendarPopup').classList.remove('hidden');
+            updateCalendar();
+        }
+
+        function closeCalendarPopup() {
+            document.getElementById('calendarPopup').classList.add('hidden');
+        }
+
+        function updateCalendar() {
+            const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                              'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            
+            document.getElementById('calendarMonthYear').textContent = 
+                `${monthNames[currentCalendarDate.getMonth()]} ${currentCalendarDate.getFullYear()}`;
+            
+            const firstDay = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth(), 1);
+            const lastDay = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth() + 1, 0);
+            const startDate = new Date(firstDay);
+            startDate.setDate(startDate.getDate() - firstDay.getDay());
+            
+            const calendarDays = document.getElementById('calendarDays');
+            calendarDays.innerHTML = '';
+            
+            for (let i = 0; i < 42; i++) {
+                const date = new Date(startDate);
+                date.setDate(startDate.getDate() + i);
+                
+                const dayButton = document.createElement('button');
+                dayButton.textContent = date.getDate();
+                dayButton.className = 'p-2 text-xs border rounded hover:bg-teal-100';
+                
+                if (date.getMonth() !== currentCalendarDate.getMonth()) {
+                    dayButton.className += ' text-gray-400';
+                }
+                
+                if (date.getDay() === 0) { // Sunday
+                    dayButton.className += ' bg-purple-100 text-purple-700';
+                }
+                
+                const dateKey = date.toDateString();
+                if (holidays.has(dateKey)) {
+                    dayButton.className += ' bg-black text-white';
+                }
+                
+                dayButton.onclick = () => selectDate(date);
+                calendarDays.appendChild(dayButton);
+            }
+        }
+
+        function changeMonth(direction) {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + direction);
+            updateCalendar();
+        }
+
+        function selectDate(date) {
+            selectedAttendanceDate = new Date(date);
+            updateSelectedDate();
+            loadAttendanceTable();
+            closeCalendarPopup();
+        }
+
+        function checkHolidayStatus() {
+            const dateKey = selectedAttendanceDate.toDateString();
+            const isSunday = selectedAttendanceDate.getDay() === 0;
+            const isHoliday = holidays.has(dateKey);
+            
+            if (isSunday || isHoliday) {
+                document.getElementById('attendanceContent').classList.add('hidden');
+                document.getElementById('holidayContent').classList.remove('hidden');
+                
+                const holidayDisplay = document.getElementById('holidayDisplay');
+                if (isSunday) {
+                    holidayDisplay.className = 'holiday-display sunday-holiday';
+                    holidayDisplay.innerHTML = `
+                        <h3 class="text-2xl font-bold mb-4">🕌 HARI MINGGU 🕌</h3>
+                        <p class="text-lg">Hari Libur Mingguan</p>
+                        <p class="text-sm mt-2">${selectedAttendanceDate.toLocaleDateString('id-ID')}</p>
+                    `;
+                } else {
+                    holidayDisplay.className = 'holiday-display';
+                    holidayDisplay.innerHTML = `
+                        <h3 class="text-2xl font-bold mb-4">🏖️ HARI LIBUR 🏖️</h3>
+                        <p class="text-lg">Tidak ada kegiatan belajar mengajar</p>
+                        <p class="text-sm mt-2">${selectedAttendanceDate.toLocaleDateString('id-ID')}</p>
+                    `;
+                }
+                
+                document.getElementById('holidayBtn').textContent = 'BATAL LIBUR';
+                document.getElementById('holidayBtn').className = 'bg-red-500 text-white px-3 py-2 rounded-lg text-xs font-semibold';
+            } else {
+                document.getElementById('attendanceContent').classList.remove('hidden');
+                document.getElementById('holidayContent').classList.add('hidden');
+                document.getElementById('holidayBtn').textContent = 'LIBUR';
+                document.getElementById('holidayBtn').className = 'bg-yellow-500 text-white px-3 py-2 rounded-lg text-xs font-semibold';
+            }
+        }
+
+        function toggleHoliday() {
+            const dateKey = selectedAttendanceDate.toDateString();
+            const isSunday = selectedAttendanceDate.getDay() === 0;
+            
+            if (isSunday) {
+                alert('Hari Minggu adalah hari libur tetap dan tidak dapat diubah!');
+                return;
+            }
+            
+            if (holidays.has(dateKey)) {
+                holidays.delete(dateKey);
+            } else {
+                holidays.add(dateKey);
+            }
+            
+            checkHolidayStatus();
+            loadAttendanceTable();
+            triggerAutosave();
+        }
+
+        function loadAttendanceTable() {
+            const tbody = document.getElementById('attendanceTableBody');
+            tbody.innerHTML = '';
+            
+            const dateKey = selectedAttendanceDate.toDateString();
+            attendanceSaved = attendance[dateKey] && attendance[dateKey].saved;
+            
+            updateAttendanceButtons();
+            
+            // Calculate optimal width for name column based on longest student name
+            let maxNameLength = 0;
+            students.forEach(student => {
+                if (student.name.length > maxNameLength) {
+                    maxNameLength = student.name.length;
+                }
+            });
+            
+            // Set minimum width of 120px, add 8px per character for longer names
+            const nameColumnWidth = Math.max(120, maxNameLength * 8);
+            
+            students.forEach((student, index) => {
+                const row = tbody.insertRow();
+                const studentAttendance = attendance[dateKey] && attendance[dateKey].students[student.id];
+                const status = studentAttendance || '';
+                
+                row.innerHTML = `
+                    <td class="border p-2 text-center">${index + 1}</td>
+                    <td class="border p-2 whitespace-nowrap" style="width: ${nameColumnWidth}px; min-width: ${nameColumnWidth}px;">${student.name}</td>
+                    <td class="border p-2 text-center">
+                        <div class="flex space-x-1">
+                            <button onclick="setAttendance(${student.id}, 'hadir')" 
+                                    class="btn-status px-2 py-1 rounded text-xs text-white ${status === 'hadir' ? 'btn-hadir' : 'bg-gray-300'}" 
+                                    ${attendanceSaved ? 'disabled' : ''}>HADIR</button>
+                            <button onclick="setAttendance(${student.id}, 'sakit')" 
+                                    class="btn-status px-2 py-1 rounded text-xs text-white ${status === 'sakit' ? 'btn-sakit' : 'bg-gray-300'}" 
+                                    ${attendanceSaved ? 'disabled' : ''}>SAKIT</button>
+                            <button onclick="setAttendance(${student.id}, 'izin')" 
+                                    class="btn-status px-2 py-1 rounded text-xs text-white ${status === 'izin' ? 'btn-izin' : 'bg-gray-300'}" 
+                                    ${attendanceSaved ? 'disabled' : ''}>IZIN</button>
+                            <button onclick="setAttendance(${student.id}, 'alpa')" 
+                                    class="btn-status px-2 py-1 rounded text-xs text-white ${status === 'alpa' ? 'btn-alpa' : 'bg-gray-300'}" 
+                                    ${attendanceSaved ? 'disabled' : ''}>ALPA</button>
+                        </div>
+                    </td>
+                `;
+            });
+        }
+
+        function updateAttendanceButtons() {
+            const saveBtn = document.getElementById('saveAttendanceBtn');
+            const editBtn = document.getElementById('editAttendanceBtn');
+            
+            if (attendanceSaved) {
+                saveBtn.textContent = 'TERSIMPAN';
+                saveBtn.className = 'bg-green-600 text-white px-3 py-2 rounded-lg text-xs font-semibold';
+                saveBtn.disabled = true;
+                editBtn.classList.remove('hidden');
+            } else {
+                saveBtn.textContent = 'SIMPAN ABSEN';
+                saveBtn.className = 'bg-blue-500 text-white px-3 py-2 rounded-lg text-xs font-semibold';
+                saveBtn.disabled = false;
+                editBtn.classList.add('hidden');
+            }
+        }
+
+        function setAttendance(studentId, status) {
+            if (attendanceSaved) return;
+            
+            const dateKey = selectedAttendanceDate.toDateString();
+            if (!attendance[dateKey]) {
+                attendance[dateKey] = { students: {}, saved: false };
+            }
+            
+            attendance[dateKey].students[studentId] = status;
+            loadAttendanceTable();
+            triggerAutosave();
+        }
+
+        function markAllPresent() {
+            if (attendanceSaved) return;
+            
+            const dateKey = selectedAttendanceDate.toDateString();
+            if (!attendance[dateKey]) {
+                attendance[dateKey] = { students: {}, saved: false };
+            }
+            
+            students.forEach(student => {
+                attendance[dateKey].students[student.id] = 'hadir';
+            });
+            
+            loadAttendanceTable();
+            triggerAutosave();
+        }
+
+        function saveAttendance() {
+            const dateKey = selectedAttendanceDate.toDateString();
+            if (attendance[dateKey]) {
+                attendance[dateKey].saved = true;
+                attendanceSaved = true;
+                updateAttendanceButtons();
+                loadAttendanceTable();
+                triggerAutosave();
+            }
+        }
+
+        function editAttendance() {
+            const dateKey = selectedAttendanceDate.toDateString();
+            if (attendance[dateKey]) {
+                attendance[dateKey].saved = false;
+                attendanceSaved = false;
+                updateAttendanceButtons();
+                loadAttendanceTable();
+                triggerAutosave();
+            }
+        }
+
+        function loadHistory() {
+            const month = parseInt(document.getElementById('monthSelect').value);
+            const year = parseInt(document.getElementById('yearSelect').value);
+            
+            // Calculate optimal width for name column based on longest student name
+            let maxNameLength = 0;
+            students.forEach(student => {
+                if (student.name.length > maxNameLength) {
+                    maxNameLength = student.name.length;
+                }
+            });
+            
+            // Set minimum width of 120px, add 8px per character for longer names
+            const nameColumnWidth = Math.max(120, maxNameLength * 8);
+            const nameColumnHeader = document.getElementById('nameColumnHeader');
+            if (nameColumnHeader) {
+                nameColumnHeader.style.width = nameColumnWidth + 'px';
+                nameColumnHeader.style.minWidth = nameColumnWidth + 'px';
+            }
+            
+            // Get days in month
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            
+            // Update scrollable header (dates only)
+            const scrollHeader = document.getElementById('historyScrollHeader');
+            scrollHeader.innerHTML = '';
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                scrollHeader.innerHTML += `<th class="border p-1 w-8">${day}</th>`;
+            }
+            
+            // Update fixed body (NO and NAMA only)
+            const fixedBody = document.getElementById('historyFixedBody');
+            fixedBody.innerHTML = '';
+            
+            // Update scrollable body (dates only)
+            const scrollBody = document.getElementById('historyScrollBody');
+            scrollBody.innerHTML = '';
+            
+            students.forEach((student, index) => {
+                // Fixed columns row
+                const fixedRow = fixedBody.insertRow();
+                fixedRow.innerHTML = `
+                    <td class="border p-1 text-center">${index + 1}</td>
+                    <td class="border p-1 whitespace-nowrap" style="width: ${nameColumnWidth}px; min-width: ${nameColumnWidth}px;">${student.name}</td>
+                `;
+                
+                // Scrollable columns row
+                const scrollRow = scrollBody.insertRow();
+                let scrollRowHTML = '';
+                
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const date = new Date(year, month, day);
+                    const dateKey = date.toDateString();
+                    const studentAttendance = attendance[dateKey] && attendance[dateKey].students[student.id];
+                    
+                    let cellContent = '-';
+                    let cellClass = 'border p-1 text-center text-xs w-8';
+                    
+                    if (date.getDay() === 0) {
+                        cellContent = 'M';
+                        cellClass += ' bg-purple-200 text-purple-800';
+                    } else if (holidays.has(dateKey)) {
+                        cellContent = 'L';
+                        cellClass += ' bg-black text-white';
+                    } else if (studentAttendance) {
+                        switch (studentAttendance) {
+                            case 'hadir': cellContent = 'H'; cellClass += ' bg-green-200 text-green-800'; break;
+                            case 'sakit': cellContent = 'S'; cellClass += ' bg-blue-200 text-blue-800'; break;
+                            case 'izin': cellContent = 'I'; cellClass += ' bg-yellow-200 text-yellow-800'; break;
+                            case 'alpa': cellContent = 'A'; cellClass += ' bg-red-200 text-red-800'; break;
+                        }
+                    }
+                    
+                    scrollRowHTML += `<td class="${cellClass}">${cellContent}</td>`;
+                }
+                
+                scrollRow.innerHTML = scrollRowHTML;
+            });
+            
+            // Update statistics
+            updateStatistics(month, year, daysInMonth);
+        }
+
+        function updateStatistics(month, year, daysInMonth) {
+            const statistikContent = document.getElementById('statistikContent');
+            let html = '<div class="space-y-4">';
+            
+            students.forEach(student => {
+                let hadir = 0, sakit = 0, izin = 0, alpa = 0, libur = 0;
+                
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const date = new Date(year, month, day);
+                    const dateKey = date.toDateString();
+                    
+                    if (date.getDay() === 0) {
+                        // Minggu tidak dihitung sebagai hari sekolah
+                    } else if (holidays.has(dateKey)) {
+                        libur++;
+                    } else {
+                        const studentAttendance = attendance[dateKey] && attendance[dateKey].students[student.id];
+                        switch (studentAttendance) {
+                            case 'hadir': hadir++; break;
+                            case 'sakit': sakit++; break;
+                            case 'izin': izin++; break;
+                            case 'alpa': alpa++; break;
+                        }
+                    }
+                }
+                
+                const totalHariSekolah = daysInMonth - libur;
+                const persentaseKehadiran = totalHariSekolah > 0 ? ((hadir / totalHariSekolah) * 100).toFixed(1) : 0;
+                
+                html += `
+                    <div class="bg-gradient-to-r from-teal-50 to-teal-100 p-4 rounded-lg">
+                        <h4 class="font-bold text-teal-700 mb-2">${student.name}</h4>
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <div>Hadir: <span class="font-semibold text-green-600">${hadir}</span></div>
+                            <div>Sakit: <span class="font-semibold text-blue-600">${sakit}</span></div>
+                            <div>Izin: <span class="font-semibold text-yellow-600">${izin}</span></div>
+                            <div>Alpa: <span class="font-semibold text-red-600">${alpa}</span></div>
+                        </div>
+                        <div class="mt-2 text-sm">
+                            <div>Persentase Kehadiran: <span class="font-bold text-teal-600">${persentaseKehadiran}%</span></div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            statistikContent.innerHTML = html;
+        }
+
+
+
+        function updateStudentDropdown() {
+            const dropdowns = [
+                'statStudentSelect'
+            ];
+            
+            dropdowns.forEach(dropdownId => {
+                const dropdown = document.getElementById(dropdownId);
+                if (dropdown) {
+                    dropdown.innerHTML = '<option value="all">Semua Siswa</option>';
+                    
+                    students.forEach(student => {
+                        dropdown.innerHTML += `<option value="${student.id}">${student.name}</option>`;
+                    });
+                }
+            });
+        }
+
+        function loadStatistics() {
+            const monthValue = document.getElementById('statMonthSelect').value;
+            const yearValue = document.getElementById('statYearSelect').value;
+            const studentValue = document.getElementById('statStudentSelect').value;
+            const statistikContent = document.getElementById('statistikContent');
+            
+            if (students.length === 0) {
+                statistikContent.innerHTML = '<p class="text-center text-gray-500">Belum ada data siswa</p>';
+                return;
+            }
+
+            let html = '<div class="overflow-x-auto">';
+            html += '<table class="w-full border border-gray-300 text-sm">';
+            html += '<thead class="bg-gradient-to-r from-teal-100 to-teal-200">';
+            html += '<tr>';
+            html += '<th class="border p-2 text-xs">NO</th>';
+            html += '<th class="border p-2 text-xs" style="max-width: 80px;">NAMA</th>';
+            html += '<th class="border p-2 text-xs">HADIR</th>';
+            html += '<th class="border p-2 text-xs">SAKIT</th>';
+            html += '<th class="border p-2 text-xs">IZIN</th>';
+            html += '<th class="border p-2 text-xs">ALPA</th>';
+            html += '<th class="border p-2 text-xs">PERSENTASE</th>';
+            html += '</tr>';
+            html += '</thead>';
+            html += '<tbody>';
+
+            // Filter students based on selection
+            let studentsToShow = students;
+            if (studentValue !== 'all') {
+                studentsToShow = students.filter(student => student.id.toString() === studentValue);
+            }
+
+            studentsToShow.forEach((student, index) => {
+                let hadir = 0, sakit = 0, izin = 0, alpa = 0;
+                
+                if (monthValue === 'all' && yearValue === 'all') {
+                    // Count all data from all attendance records
+                    Object.keys(attendance).forEach(dateKey => {
+                        const date = new Date(dateKey);
+                        if (date.getDay() !== 0 && !holidays.has(dateKey)) {
+                            const studentAttendance = attendance[dateKey] && attendance[dateKey].students[student.id];
+                            switch (studentAttendance) {
+                                case 'hadir': hadir++; break;
+                                case 'sakit': sakit++; break;
+                                case 'izin': izin++; break;
+                                case 'alpa': alpa++; break;
+                            }
+                        }
+                    });
+                } else if (monthValue === 'all' && yearValue !== 'all') {
+                    // Count all data for specific year
+                    const year = parseInt(yearValue);
+                    for (let month = 0; month < 12; month++) {
+                        const daysInMonth = new Date(year, month + 1, 0).getDate();
+                        
+                        for (let day = 1; day <= daysInMonth; day++) {
+                            const date = new Date(year, month, day);
+                            const dateKey = date.toDateString();
+                            
+                            if (date.getDay() !== 0 && !holidays.has(dateKey)) {
+                                const studentAttendance = attendance[dateKey] && attendance[dateKey].students[student.id];
+                                switch (studentAttendance) {
+                                    case 'hadir': hadir++; break;
+                                    case 'sakit': sakit++; break;
+                                    case 'izin': izin++; break;
+                                    case 'alpa': alpa++; break;
+                                }
+                            }
+                        }
+                    }
+                } else if (monthValue !== 'all' && yearValue === 'all') {
+                    // Count specific month from all years
+                    const month = parseInt(monthValue);
+                    Object.keys(attendance).forEach(dateKey => {
+                        const date = new Date(dateKey);
+                        if (date.getMonth() === month && date.getDay() !== 0 && !holidays.has(dateKey)) {
+                            const studentAttendance = attendance[dateKey] && attendance[dateKey].students[student.id];
+                            switch (studentAttendance) {
+                                case 'hadir': hadir++; break;
+                                case 'sakit': sakit++; break;
+                                case 'izin': izin++; break;
+                                case 'alpa': alpa++; break;
+                            }
+                        }
+                    });
+                } else {
+                    // Count data for specific month and year
+                    const month = parseInt(monthValue);
+                    const year = parseInt(yearValue);
+                    const daysInMonth = new Date(year, month + 1, 0).getDate();
+                    
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const date = new Date(year, month, day);
+                        const dateKey = date.toDateString();
+                        
+                        if (date.getDay() !== 0 && !holidays.has(dateKey)) {
+                            const studentAttendance = attendance[dateKey] && attendance[dateKey].students[student.id];
+                            switch (studentAttendance) {
+                                case 'hadir': hadir++; break;
+                                case 'sakit': sakit++; break;
+                                case 'izin': izin++; break;
+                                case 'alpa': alpa++; break;
+                            }
+                        }
+                    }
+                }
+                
+                const totalHariSekolah = hadir + sakit + izin + alpa;
+                const persentaseKehadiran = totalHariSekolah > 0 ? ((hadir / totalHariSekolah) * 100).toFixed(1) : 0;
+                
+                html += '<tr>';
+                html += `<td class="border p-2 text-center">${index + 1}</td>`;
+                html += `<td class="border p-1 text-xs whitespace-nowrap overflow-hidden" style="max-width: 80px; text-overflow: ellipsis;">${student.name}</td>`;
+                html += `<td class="border p-2 text-center bg-green-50">${hadir}</td>`;
+                html += `<td class="border p-2 text-center bg-blue-50">${sakit}</td>`;
+                html += `<td class="border p-2 text-center bg-yellow-50">${izin}</td>`;
+                html += `<td class="border p-2 text-center bg-red-50">${alpa}</td>`;
+                html += `<td class="border p-2 text-center bg-teal-50 font-semibold">${persentaseKehadiran}%</td>`;
+                html += '</tr>';
+            });
+
+            html += '</tbody>';
+            html += '</table>';
+            html += '</div>';
+            
+            const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                              'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            
+            let periodText = '';
+            if (monthValue === 'all' && yearValue === 'all') {
+                periodText = 'Semua Data';
+            } else if (monthValue === 'all' && yearValue !== 'all') {
+                periodText = `Semua Data ${yearValue}`;
+            } else if (monthValue !== 'all' && yearValue === 'all') {
+                periodText = `${monthNames[parseInt(monthValue)]} - Semua Tahun`;
+            } else {
+                periodText = `${monthNames[parseInt(monthValue)]} ${yearValue}`;
+            }
+            
+            // Add student filter info
+            if (studentValue !== 'all') {
+                const selectedStudent = students.find(s => s.id.toString() === studentValue);
+                if (selectedStudent) {
+                    periodText += ` - ${selectedStudent.name}`;
+                }
+            }
+            
+            statistikContent.innerHTML = `
+                <div class="mb-4 p-3 bg-gradient-to-r from-teal-50 to-teal-100 rounded-lg text-center">
+                    <span class="font-semibold text-teal-700">PERIODE: ${periodText}</span>
+                </div>
+                ${html}
+            `;
+        }
+
+        // Print/Download Functions
+        function downloadHistory(format) {
+            const monthValue = document.getElementById('historyMonthSelect').value;
+            const yearValue = document.getElementById('historyYearSelect').value;
+            
+            if (students.length === 0) {
+                alert('Belum ada data siswa untuk didownload!');
+                return;
+            }
+
+            const reportData = generateHistoryReport(monthValue, yearValue, 'all');
+            
+            if (format === 'excel') {
+                downloadExcel(reportData.data, reportData.filename.replace('.csv', ''), 'Riwayat Kehadiran');
+            } else if (format === 'pdf') {
+                downloadPDF(reportData.data, reportData.filename.replace('.csv', ''), 'Riwayat Kehadiran');
+            }
+        }
+
+        function downloadSummary(format) {
+            const monthValue = document.getElementById('summaryMonthSelect').value;
+            const yearValue = document.getElementById('summaryYearSelect').value;
+            
+            if (students.length === 0) {
+                alert('Belum ada data siswa untuk didownload!');
+                return;
+            }
+
+            const reportData = generateSummaryReport(monthValue, yearValue, 'all');
+            
+            if (format === 'excel') {
+                downloadExcel(reportData.data, reportData.filename.replace('.csv', ''), 'Rekap Kehadiran');
+            } else if (format === 'pdf') {
+                downloadPDF(reportData.data, reportData.filename.replace('.csv', ''), 'Rekap Kehadiran');
+            }
+        }
+
+        function generateHistoryReport(monthValue, yearValue, studentValue) {
+            const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                              'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            
+            let filename = 'Riwayat_Kehadiran';
+            
+            // Header info
+            const namaSekolah = document.getElementById('namaSekolah').value || 'Nama Sekolah';
+            const kelas = document.getElementById('kelas').value || 'Kelas';
+            const waliKelas = document.getElementById('waliKelas').value || 'Wali Kelas';
+            
+            const headerInfo = {
+                title: 'RIWAYAT ABSENSI',
+                sekolah: namaSekolah,
+                kelas: kelas,
+                waliKelas: waliKelas,
+                tanggalCetak: new Date().toLocaleDateString('id-ID')
+            };
+
+            // Show all students
+            let studentsToShow = students;
+
+            // Special handling for "all months and all years"
+            if (monthValue === 'all' && yearValue === 'all') {
+                filename += '_Semua_Data';
+                headerInfo.title += ' SEMUA DATA';
+                
+                // Get all unique months/years from attendance data
+                const monthYearSet = new Set();
+                Object.keys(attendance).forEach(dateKey => {
+                    const date = new Date(dateKey);
+                    const monthYear = `${date.getFullYear()}-${String(date.getMonth()).padStart(2, '0')}`;
+                    monthYearSet.add(monthYear);
+                });
+                
+                // Sort months chronologically (year-month format ensures proper sorting)
+                const sortedMonthYears = Array.from(monthYearSet).sort((a, b) => {
+                    const [yearA, monthA] = a.split('-').map(Number);
+                    const [yearB, monthB] = b.split('-').map(Number);
+                    
+                    // First sort by year, then by month
+                    if (yearA !== yearB) {
+                        return yearA - yearB;
+                    }
+                    return monthA - monthB;
+                });
+                
+                // Create multi-section data structure
+                const sections = [];
+                
+                sortedMonthYears.forEach(monthYear => {
+                    const [year, month] = monthYear.split('-').map(Number);
+                    const daysInMonth = new Date(year, month + 1, 0).getDate();
+                    
+                    const sectionTitle = `${monthNames[month].toUpperCase()} ${year}`;
+                    const headers = ['NO', 'NAMA SISWA', 'NIS'];
+                    
+                    // Add day headers
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        headers.push(`${day}`);
+                    }
+                    headers.push('HADIR', 'SAKIT', 'IZIN', 'ALPA');
+                    
+                    const rows = [];
+                    studentsToShow.forEach((student, index) => {
+                        const row = [index + 1, student.name, student.nis];
+                        let hadir = 0, sakit = 0, izin = 0, alpa = 0;
+                        
+                        for (let day = 1; day <= daysInMonth; day++) {
+                            const date = new Date(year, month, day);
+                            const dateKey = date.toDateString();
+                            let status = '-';
+                            
+                            if (date.getDay() === 0) {
+                                status = 'M'; // Minggu
+                            } else if (holidays.has(dateKey)) {
+                                status = 'L'; // Libur
+                            } else if (attendance[dateKey] && attendance[dateKey].students[student.id]) {
+                                const studentAttendance = attendance[dateKey].students[student.id];
+                                switch (studentAttendance) {
+                                    case 'hadir': 
+                                        status = 'H'; 
+                                        hadir++;
+                                        break;
+                                    case 'sakit': 
+                                        status = 'S'; 
+                                        sakit++;
+                                        break;
+                                    case 'izin': 
+                                        status = 'I'; 
+                                        izin++;
+                                        break;
+                                    case 'alpa': 
+                                        status = 'A'; 
+                                        alpa++;
+                                        break;
+                                }
+                            }
+                            
+                            row.push(status);
+                        }
+                        
+                        // Add summary counts
+                        row.push(hadir, sakit, izin, alpa);
+                        rows.push(row);
+                    });
+                    
+                    sections.push({
+                        title: sectionTitle,
+                        headers: headers,
+                        rows: rows
+                    });
+                });
+                
+                return { 
+                    data: { sections, headerInfo, isMultiSection: true },
+                    filename: filename
+                };
+            }
+
+            // Regular single section handling
+            let dates = [];
+            if (monthValue !== 'all' && yearValue !== 'all') {
+                const month = parseInt(monthValue);
+                const year = parseInt(yearValue);
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                
+                for (let day = 1; day <= daysInMonth; day++) {
+                    dates.push(new Date(year, month, day));
+                }
+                filename += `_${monthNames[month]}_${year}`;
+                headerInfo.title += ` ${monthNames[month]} ${year}`;
+            } else {
+                // Get all dates from attendance data
+                Object.keys(attendance).forEach(dateKey => {
+                    const date = new Date(dateKey);
+                    if (monthValue === 'all' || date.getMonth() === parseInt(monthValue)) {
+                        if (yearValue === 'all' || date.getFullYear() === parseInt(yearValue)) {
+                            dates.push(date);
+                        }
+                    }
+                });
+                dates.sort((a, b) => a - b);
+                
+                if (monthValue !== 'all' && yearValue === 'all') {
+                    filename += `_${monthNames[parseInt(monthValue)]}_Semua_Tahun`;
+                    headerInfo.title += ` ${monthNames[parseInt(monthValue)]} Semua Tahun`;
+                } else if (monthValue === 'all' && yearValue !== 'all') {
+                    filename += `_Semua_Bulan_${yearValue}`;
+                    headerInfo.title += ` Semua Bulan ${yearValue}`;
+                }
+            }
+
+            // Prepare data for Excel/PDF
+            const headers = ['NO', 'NAMA SISWA', 'NIS'];
+            dates.forEach(date => {
+                headers.push(`${date.getDate()}`);
+            });
+            // Add summary columns
+            headers.push('HADIR', 'SAKIT', 'IZIN', 'ALPA');
+
+            const data = [];
+            studentsToShow.forEach((student, index) => {
+                const row = [index + 1, student.name, student.nis];
+                let hadir = 0, sakit = 0, izin = 0, alpa = 0;
+                
+                dates.forEach(date => {
+                    const dateKey = date.toDateString();
+                    let status = '-';
+                    
+                    if (date.getDay() === 0) {
+                        status = 'M'; // Minggu
+                    } else if (holidays.has(dateKey)) {
+                        status = 'L'; // Libur
+                    } else if (attendance[dateKey] && attendance[dateKey].students[student.id]) {
+                        const studentAttendance = attendance[dateKey].students[student.id];
+                        switch (studentAttendance) {
+                            case 'hadir': 
+                                status = 'H'; 
+                                hadir++;
+                                break;
+                            case 'sakit': 
+                                status = 'S'; 
+                                sakit++;
+                                break;
+                            case 'izin': 
+                                status = 'I'; 
+                                izin++;
+                                break;
+                            case 'alpa': 
+                                status = 'A'; 
+                                alpa++;
+                                break;
+                        }
+                    }
+                    
+                    row.push(status);
+                });
+                
+                // Add summary counts
+                row.push(hadir, sakit, izin, alpa);
+                
+                data.push(row);
+            });
+
+            return { 
+                data: { headers, rows: data, headerInfo },
+                filename: filename
+            };
+        }
+
+        function generateSummaryReport(monthValue, yearValue, studentValue) {
+            const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                              'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            
+            let filename = 'Rekap_Kehadiran';
+            
+            // Header info
+            const namaSekolah = document.getElementById('namaSekolah').value || 'Nama Sekolah';
+            const kelas = document.getElementById('kelas').value || 'Kelas';
+            const waliKelas = document.getElementById('waliKelas').value || 'Wali Kelas';
+            
+            const headerInfo = {
+                title: 'LAPORAN REKAP KEHADIRAN',
+                sekolah: namaSekolah,
+                kelas: kelas,
+                waliKelas: waliKelas,
+                tanggalCetak: new Date().toLocaleDateString('id-ID')
+            };
+
+            // Show all students
+            let studentsToShow = students;
+
+            // Period info
+            if (monthValue !== 'all' && yearValue !== 'all') {
+                filename += `_${monthNames[parseInt(monthValue)]}_${yearValue}`;
+            } else if (monthValue !== 'all' && yearValue === 'all') {
+                filename += `_${monthNames[parseInt(monthValue)]}_Semua_Tahun`;
+            } else if (monthValue === 'all' && yearValue !== 'all') {
+                filename += `_Semua_Bulan_${yearValue}`;
+            } else {
+                filename += '_Semua_Data';
+            }
+
+            // Prepare headers and data
+            const headers = ['NO', 'NAMA SISWA', 'NIS', 'HADIR', 'SAKIT', 'IZIN', 'ALPA', 'PERSENTASE KEHADIRAN'];
+            const data = [];
+
+            studentsToShow.forEach((student, index) => {
+                let hadir = 0, sakit = 0, izin = 0, alpa = 0;
+                
+                // Count attendance based on filters
+                Object.keys(attendance).forEach(dateKey => {
+                    const date = new Date(dateKey);
+                    let includeDate = true;
+                    
+                    if (monthValue !== 'all' && date.getMonth() !== parseInt(monthValue)) {
+                        includeDate = false;
+                    }
+                    if (yearValue !== 'all' && date.getFullYear() !== parseInt(yearValue)) {
+                        includeDate = false;
+                    }
+                    
+                    if (includeDate && date.getDay() !== 0 && !holidays.has(dateKey)) {
+                        const studentAttendance = attendance[dateKey] && attendance[dateKey].students[student.id];
+                        switch (studentAttendance) {
+                            case 'hadir': hadir++; break;
+                            case 'sakit': sakit++; break;
+                            case 'izin': izin++; break;
+                            case 'alpa': alpa++; break;
+                        }
+                    }
+                });
+                
+                const totalHariSekolah = hadir + sakit + izin + alpa;
+                const persentaseKehadiran = totalHariSekolah > 0 ? ((hadir / totalHariSekolah) * 100).toFixed(1) : 0;
+                
+                data.push([
+                    index + 1,
+                    student.name,
+                    student.nis,
+                    hadir,
+                    sakit,
+                    izin,
+                    alpa,
+                    `${persentaseKehadiran}%`
+                ]);
+            });
+
+            return { 
+                data: { headers, rows: data, headerInfo },
+                filename: filename
+            };
+        }
+
+        function downloadExcel(reportData, filename, sheetName) {
+            try {
+                const workbook = XLSX.utils.book_new();
+                
+                // Handle multi-section format (all months and all years)
+                if (reportData.isMultiSection) {
+                    const wsData = [];
+                    
+                    // Add header information
+                    wsData.push([reportData.headerInfo.title]);
+                    wsData.push([]);
+                    wsData.push(['Sekolah:', reportData.headerInfo.sekolah]);
+                    wsData.push(['Kelas:', reportData.headerInfo.kelas]);
+                    wsData.push(['Wali Kelas:', reportData.headerInfo.waliKelas]);
+                    wsData.push(['Tanggal Cetak:', reportData.headerInfo.tanggalCetak]);
+                    wsData.push([]);
+                    
+                    // Add each month section
+                    reportData.sections.forEach((section, sectionIndex) => {
+                        // Add section title
+                        wsData.push([section.title]);
+                        wsData.push([]);
+                        
+                        // Add section headers
+                        wsData.push(section.headers);
+                        
+                        // Add section data
+                        section.rows.forEach(row => {
+                            wsData.push(row);
+                        });
+                        
+                        // Add spacing between sections (except for last section)
+                        if (sectionIndex < reportData.sections.length - 1) {
+                            wsData.push([]);
+                            wsData.push([]);
+                        }
+                    });
+                    
+                    // Add legend
+                    wsData.push([]);
+                    wsData.push(['Keterangan:']);
+                    wsData.push(['H = Hadir, S = Sakit, I = Izin, A = Alpa']);
+                    wsData.push(['M = Minggu, L = Libur, - = Belum Ada Data']);
+                    
+                    const worksheet = XLSX.utils.aoa_to_sheet(wsData);
+                    
+                    // Set column widths based on first section
+                    if (reportData.sections.length > 0) {
+                        const firstSectionHeaders = reportData.sections[0].headers;
+                        const colWidths = firstSectionHeaders.map((header, index) => {
+                            if (index === 0) return { wch: 5 }; // NO
+                            if (index === 1) return { wch: 25 }; // NAMA SISWA
+                            if (index === 2) return { wch: 15 }; // NIS
+                            if (header === 'HADIR' || header === 'SAKIT' || header === 'IZIN' || header === 'ALPA') {
+                                return { wch: 10 }; // Summary columns
+                            }
+                            return { wch: 5 }; // Date columns
+                        });
+                        worksheet['!cols'] = colWidths;
+                    }
+                    
+                    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+                } else {
+                    // Regular single section format
+                    const wsData = [];
+                    
+                    // Add header information
+                    wsData.push([reportData.headerInfo.title]);
+                    wsData.push([]);
+                    wsData.push(['Sekolah:', reportData.headerInfo.sekolah]);
+                    wsData.push(['Kelas:', reportData.headerInfo.kelas]);
+                    wsData.push(['Wali Kelas:', reportData.headerInfo.waliKelas]);
+                    wsData.push(['Tanggal Cetak:', reportData.headerInfo.tanggalCetak]);
+                    wsData.push([]);
+                    
+                    // Add table headers
+                    wsData.push(reportData.headers);
+                    
+                    // Add table data
+                    reportData.rows.forEach(row => {
+                        wsData.push(row);
+                    });
+                    
+                    // Add legend for history reports
+                    if (sheetName === 'Riwayat Kehadiran') {
+                        wsData.push([]);
+                        wsData.push(['Keterangan:']);
+                        wsData.push(['H = Hadir, S = Sakit, I = Izin, A = Alpa']);
+                        wsData.push(['M = Minggu, L = Libur, - = Belum Ada Data']);
+                    }
+                    
+                    const worksheet = XLSX.utils.aoa_to_sheet(wsData);
+                    
+                    // Set column widths
+                    const colWidths = reportData.headers.map((header, index) => {
+                        if (index === 0) return { wch: 5 }; // NO
+                        if (index === 1) return { wch: 25 }; // NAMA SISWA
+                        if (index === 2) return { wch: 15 }; // NIS
+                        if (header === 'HADIR' || header === 'SAKIT' || header === 'IZIN' || header === 'ALPA') {
+                            return { wch: 10 }; // Summary columns
+                        }
+                        return { wch: 5 }; // Date columns
+                    });
+                    worksheet['!cols'] = colWidths;
+                    
+                    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+                }
+                
+                XLSX.writeFile(workbook, `${filename}.xlsx`);
+                
+                alert(`File Excel ${filename}.xlsx berhasil didownload!`);
+            } catch (error) {
+                console.error('Error creating Excel file:', error);
+                alert('Terjadi kesalahan saat membuat file Excel. Silakan coba lagi.');
+            }
+        }
+
+        function downloadPDF(reportData, filename, title) {
+            try {
+                // Check if jsPDF is available with multiple fallback checks
+                let jsPDF;
+                
+                if (typeof window.jspdf !== 'undefined' && window.jspdf.jsPDF) {
+                    jsPDF = window.jspdf.jsPDF;
+                } else if (typeof window.jsPDF !== 'undefined') {
+                    jsPDF = window.jsPDF;
+                } else if (typeof jsPDF !== 'undefined') {
+                    // jsPDF is already available globally
+                } else {
+                    alert('Library PDF tidak tersedia. Silakan gunakan format Excel sebagai alternatif.');
+                    return;
+                }
+                
+                // Create PDF document with simple configuration
+                const orientation = title === 'Rekap Kehadiran' ? 'p' : 'l';
+                const doc = new jsPDF(orientation, 'mm', 'a4');
+                
+                // Add title
+                doc.setFontSize(16);
+                doc.text(reportData.headerInfo ? reportData.headerInfo.title : title, 20, 20);
+                
+                // Add header information if available
+                if (reportData.headerInfo) {
+                    doc.setFontSize(10);
+                    doc.text('Sekolah: ' + reportData.headerInfo.sekolah, 20, 30);
+                    doc.text('Kelas: ' + reportData.headerInfo.kelas, 20, 35);
+                    doc.text('Wali Kelas: ' + reportData.headerInfo.waliKelas, 20, 40);
+                    doc.text('Tanggal Cetak: ' + reportData.headerInfo.tanggalCetak, 20, 45);
+                }
+                
+                // Handle multi-section format (all months and all years)
+                if (reportData.isMultiSection && reportData.sections) {
+                    let currentY = 60;
+                    
+                    reportData.sections.forEach((section, sectionIndex) => {
+                        // Check if we need a new page
+                        if (currentY > 200) {
+                            doc.addPage();
+                            currentY = 20;
+                        }
+                        
+                        // Add section title
+                        doc.setFontSize(14);
+                        doc.text(section.title, 20, currentY);
+                        currentY += 10;
+                        
+                        // Simple autoTable without complex styling
+                        doc.autoTable({
+                            head: [section.headers],
+                            body: section.rows,
+                            startY: currentY,
+                            styles: { fontSize: 7 },
+                            headStyles: { fillColor: [20, 178, 170] }
+                        });
+                        
+                        currentY = doc.lastAutoTable.finalY + 15;
+                    });
+                } else {
+                    // Regular single section format
+                    const tableData = reportData.rows || [];
+                    const tableHeaders = reportData.headers || [];
+                    
+                    // Simple autoTable without complex styling
+                    doc.autoTable({
+                        head: [tableHeaders],
+                        body: tableData,
+                        startY: reportData.headerInfo ? 60 : 30,
+                        styles: { fontSize: title === 'Rekap Kehadiran' ? 9 : 7 },
+                        headStyles: { fillColor: [20, 178, 170] }
+                    });
+                }
+                
+                doc.save(`${filename}.pdf`);
+                alert(`File PDF ${filename}.pdf berhasil didownload!`);
+            } catch (error) {
+                console.error('Error creating PDF file:', error);
+                alert(`Terjadi kesalahan saat membuat file PDF: ${error.message}. Silakan coba lagi atau gunakan format Excel.`);
+            }
+        }
+
+        function showSendOptions() {
+            document.getElementById('sendOptionsPopup').classList.remove('hidden');
+        }
+
+        function closeSendOptionsPopup() {
+            document.getElementById('sendOptionsPopup').classList.add('hidden');
+        }
+
+        function sendViaEmail() {
+            const monthValue = document.getElementById('sendMonthSelect').value;
+            const yearValue = document.getElementById('sendYearSelect').value;
+            
+            const namaSekolah = document.getElementById('namaSekolah').value || 'Nama Sekolah';
+            const kelas = document.getElementById('kelas').value || 'Kelas';
+            const waliKelas = document.getElementById('waliKelas').value || 'Wali Kelas';
+            
+            // Generate report content
+            const reportContent = generateReportMessage(monthValue, yearValue, namaSekolah, kelas, waliKelas);
+            
+            const subject = `Laporan Kehadiran - ${namaSekolah} - ${kelas}`;
+            
+            // Create mailto link and open it
+            const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(reportContent)}`;
+            
+            try {
+                window.location.href = mailtoLink;
+                setTimeout(() => {
+                    alert('Aplikasi email telah dibuka dengan laporan kehadiran yang sudah diformat.');
+                    closeSendOptionsPopup();
+                }, 500);
+            } catch (error) {
+                // Fallback method
+                const link = document.createElement('a');
+                link.href = mailtoLink;
+                link.click();
+                alert('Aplikasi email telah dibuka dengan laporan kehadiran yang sudah diformat.');
+                closeSendOptionsPopup();
+            }
+        }
+
+        function sendViaWhatsApp() {
+            const monthValue = document.getElementById('sendMonthSelect').value;
+            const yearValue = document.getElementById('sendYearSelect').value;
+            
+            const namaSekolah = document.getElementById('namaSekolah').value || 'Nama Sekolah';
+            const kelas = document.getElementById('kelas').value || 'Kelas';
+            const waliKelas = document.getElementById('waliKelas').value || 'Wali Kelas';
+            
+            // Generate report content
+            const reportContent = generateReportMessage(monthValue, yearValue, namaSekolah, kelas, waliKelas);
+            
+            // Create WhatsApp URL and open it (without phone number - opens WhatsApp with message ready)
+            const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(reportContent)}`;
+            
+            try {
+                window.open(whatsappUrl, '_blank');
+                setTimeout(() => {
+                    alert('WhatsApp telah dibuka dengan laporan kehadiran yang sudah diformat.');
+                    closeSendOptionsPopup();
+                }, 500);
+            } catch (error) {
+                // Fallback method
+                const link = document.createElement('a');
+                link.href = whatsappUrl;
+                link.target = '_blank';
+                link.click();
+                alert('WhatsApp telah dibuka dengan laporan kehadiran yang sudah diformat.');
+                closeSendOptionsPopup();
+            }
+        }
+
+        // Upload Functions
+        function showUploadPopup() {
+            document.getElementById('uploadPopup').classList.remove('hidden');
+            document.getElementById('fileInput').value = '';
+            document.getElementById('replaceData').checked = false;
+        }
+
+        function closeUploadPopup() {
+            document.getElementById('uploadPopup').classList.add('hidden');
+        }
+
+        function processUploadedFile() {
+            const fileInput = document.getElementById('fileInput');
+            const replaceData = document.getElementById('replaceData').checked;
+            
+            if (!fileInput.files || fileInput.files.length === 0) {
+                alert('Mohon pilih file terlebih dahulu!');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            const fileName = file.name.toLowerCase();
+            
+            // Check file type
+            if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+                processExcelFile(file, replaceData);
+            } else if (fileName.endsWith('.csv')) {
+                processCSVFile(file, replaceData);
+            } else if (fileName.endsWith('.txt')) {
+                processTextFile(file, replaceData);
+            } else {
+                alert('Format file tidak didukung! Gunakan file Excel (.xlsx, .xls), CSV (.csv), atau Text (.txt)');
+                return;
+            }
+        }
+
+        function processExcelFile(file, replaceData) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    
+                    processStudentData(jsonData, replaceData, 'Excel');
+                } catch (error) {
+                    console.error('Error reading Excel file:', error);
+                    alert('Gagal membaca file Excel. Pastikan file tidak rusak dan format sesuai.');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function processCSVFile(file, replaceData) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const text = e.target.result;
+                    const lines = text.split('\n');
+                    const data = lines.map(line => {
+                        // Handle both comma and semicolon separators
+                        return line.split(/[,;]/).map(cell => cell.trim().replace(/"/g, ''));
+                    }).filter(row => row.length >= 3 && row[0]); // Filter empty rows
+                    
+                    processStudentData(data, replaceData, 'CSV');
+                } catch (error) {
+                    console.error('Error reading CSV file:', error);
+                    alert('Gagal membaca file CSV. Pastikan format file sesuai.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function processTextFile(file, replaceData) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const text = e.target.result;
+                    const lines = text.split('\n');
+                    const data = lines.map(line => {
+                        // Handle tab, pipe, or multiple spaces as separators
+                        return line.split(/[\t|]|\s{2,}/).map(cell => cell.trim()).filter(cell => cell);
+                    }).filter(row => row.length >= 3 && row[0]); // Filter empty rows
+                    
+                    processStudentData(data, replaceData, 'Text');
+                } catch (error) {
+                    console.error('Error reading text file:', error);
+                    alert('Gagal membaca file text. Pastikan format file sesuai.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function processStudentData(data, replaceData, fileType) {
+            if (!data || data.length === 0) {
+                alert('File kosong atau tidak ada data yang dapat dibaca!');
+                return;
+            }
+            
+            let newStudents = [];
+            let errors = [];
+            let duplicates = [];
+            let startRow = 0;
+            
+            // Skip header row if it contains text headers
+            if (data[0] && data[0].length >= 3) {
+                const firstRow = data[0];
+                if (firstRow[0].toString().toLowerCase().includes('nama') || 
+                    firstRow[1].toString().toLowerCase().includes('nis') ||
+                    firstRow[2].toString().toLowerCase().includes('kelamin')) {
+                    startRow = 1;
+                }
+            }
+            
+            // Process each row
+            for (let i = startRow; i < data.length; i++) {
+                const row = data[i];
+                
+                if (!row || row.length < 3) {
+                    continue; // Skip incomplete rows
+                }
+                
+                const nama = row[0] ? row[0].toString().trim() : '';
+                const nis = row[1] ? row[1].toString().trim() : '';
+                const jenisKelamin = row[2] ? row[2].toString().trim().toUpperCase() : '';
+                
+                // Validate data
+                if (!nama || !nis || !jenisKelamin) {
+                    errors.push(`Baris ${i + 1}: Data tidak lengkap`);
+                    continue;
+                }
+                
+                // Validate gender
+                if (jenisKelamin !== 'L' && jenisKelamin !== 'P' && 
+                    jenisKelamin !== 'LAKI-LAKI' && jenisKelamin !== 'PEREMPUAN') {
+                    errors.push(`Baris ${i + 1}: Jenis kelamin harus L/P atau LAKI-LAKI/PEREMPUAN`);
+                    continue;
+                }
+                
+                // Normalize gender
+                let gender = jenisKelamin;
+                if (jenisKelamin === 'LAKI-LAKI') gender = 'L';
+                if (jenisKelamin === 'PEREMPUAN') gender = 'P';
+                
+                // Check for duplicates in existing data (if not replacing)
+                if (!replaceData) {
+                    const existingDuplicate = students.find(student => 
+                        student.name.toLowerCase() === nama.toLowerCase() || student.nis === nis
+                    );
+                    if (existingDuplicate) {
+                        duplicates.push(`${nama} (NIS: ${nis})`);
+                        continue;
+                    }
+                }
+                
+                // Check for duplicates in new data
+                const newDuplicate = newStudents.find(student => 
+                    student.name.toLowerCase() === nama.toLowerCase() || student.nis === nis
+                );
+                if (newDuplicate) {
+                    duplicates.push(`${nama} (NIS: ${nis}) - duplikat dalam file`);
+                    continue;
+                }
+                
+                newStudents.push({
+                    id: Date.now() + Math.random(), // Ensure unique ID
+                    name: nama,
+                    nis: nis,
+                    gender: gender
+                });
+            }
+            
+            // Show results
+            let message = `HASIL UPLOAD FILE ${fileType.toUpperCase()}:\n\n`;
+            message += `✅ Berhasil diproses: ${newStudents.length} siswa\n`;
+            
+            if (errors.length > 0) {
+                message += `❌ Error: ${errors.length} baris\n`;
+            }
+            
+            if (duplicates.length > 0) {
+                message += `⚠️ Duplikat diabaikan: ${duplicates.length} siswa\n`;
+            }
+            
+            if (newStudents.length === 0) {
+                message += `\nTidak ada data siswa yang dapat ditambahkan.`;
+                if (errors.length > 0) {
+                    message += `\n\nError yang ditemukan:\n${errors.slice(0, 5).join('\n')}`;
+                    if (errors.length > 5) {
+                        message += `\n... dan ${errors.length - 5} error lainnya`;
+                    }
+                }
+                alert(message);
+                return;
+            }
+            
+            // Confirm before adding
+            message += `\nLanjutkan menambahkan ${newStudents.length} siswa?`;
+            
+            if (replaceData) {
+                message += `\n\n⚠️ PERHATIAN: Semua data siswa yang ada akan dihapus!`;
+            }
+            
+            if (confirm(message)) {
+                // Replace or add students
+                if (replaceData) {
+                    students = [...newStudents];
+                } else {
+                    students = [...students, ...newStudents];
+                }
+                
+                // Sort students by name
+                students.sort((a, b) => a.name.localeCompare(b.name));
+                
+                // Update UI
+                updateStudentCount();
+                loadStudentTable();
+                loadAttendanceTable();
+                updateStudentDropdown();
+                triggerAutosave();
+                
+                // Show success message
+                let successMessage = `✅ Berhasil ${replaceData ? 'mengganti' : 'menambahkan'} ${newStudents.length} siswa!`;
+                if (errors.length > 0 || duplicates.length > 0) {
+                    successMessage += `\n\nRingkasan:\n`;
+                    successMessage += `• Berhasil: ${newStudents.length} siswa\n`;
+                    if (errors.length > 0) successMessage += `• Error: ${errors.length} baris\n`;
+                    if (duplicates.length > 0) successMessage += `• Duplikat: ${duplicates.length} siswa`;
+                }
+                
+                alert(successMessage);
+                closeUploadPopup();
+            }
+        }
+
+        function generateReportMessage(monthValue, yearValue, namaSekolah, kelas, waliKelas) {
+            const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                              'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            
+            // Determine period text
+            let periodText = '';
+            if (monthValue === 'all' && yearValue === 'all') {
+                periodText = 'SEMUA DATA';
+            } else if (monthValue === 'all' && yearValue !== 'all') {
+                periodText = `SEMUA BULAN ${yearValue}`;
+            } else if (monthValue !== 'all' && yearValue === 'all') {
+                periodText = `${monthNames[parseInt(monthValue)].toUpperCase()} SEMUA TAHUN`;
+            } else {
+                periodText = `${monthNames[parseInt(monthValue)].toUpperCase()} ${yearValue}`;
+            }
+
+            // Start building the message
+            let message = `LAPORAN REKAP ${periodText}\n`;
+            message += `NAMA SEKOLAH : ${namaSekolah}\n`;
+            message += `KELAS        : ${kelas}\n`;
+            message += `WALI KELAS   : ${waliKelas}\n`;
+            message += `_________________________________\n`;
+
+            // Special format for "Semua Bulan" (all months and all years)
+            if (monthValue === 'all' && yearValue === 'all') {
+                message += `=== Semua Bulan ===\n`;
+                
+                // Generate statistics for each student across all data
+                students.forEach((student, index) => {
+                    let hadir = 0, sakit = 0, izin = 0, alpa = 0;
+                    
+                    // Count attendance across all data
+                    Object.keys(attendance).forEach(dateKey => {
+                        const date = new Date(dateKey);
+                        if (date.getDay() !== 0 && !holidays.has(dateKey)) {
+                            const studentAttendance = attendance[dateKey] && attendance[dateKey].students[student.id];
+                            switch (studentAttendance) {
+                                case 'hadir': hadir++; break;
+                                case 'sakit': sakit++; break;
+                                case 'izin': izin++; break;
+                                case 'alpa': alpa++; break;
+                            }
+                        }
+                    });
+
+                    message += `${index + 1}. ${student.name.toUpperCase()}\n`;
+                    message += `   HADIR : ${hadir}\n`;
+                    message += `   SAKIT : ${sakit}\n`;
+                    message += `   IZIN  : ${izin}\n`;
+                    message += `   ALPA  : ${alpa}\n`;
+                });
+            } else {
+                // Regular format for specific periods
+                message += `\n`;
+                
+                // Generate statistics for each student
+                students.forEach((student, index) => {
+                    let hadir = 0, sakit = 0, izin = 0, alpa = 0;
+                    
+                    // Count attendance based on filters
+                    Object.keys(attendance).forEach(dateKey => {
+                        const date = new Date(dateKey);
+                        let includeDate = true;
+                        
+                        if (monthValue !== 'all' && date.getMonth() !== parseInt(monthValue)) {
+                            includeDate = false;
+                        }
+                        if (yearValue !== 'all' && date.getFullYear() !== parseInt(yearValue)) {
+                            includeDate = false;
+                        }
+                        
+                        if (includeDate && date.getDay() !== 0 && !holidays.has(dateKey)) {
+                            const studentAttendance = attendance[dateKey] && attendance[dateKey].students[student.id];
+                            switch (studentAttendance) {
+                                case 'hadir': hadir++; break;
+                                case 'sakit': sakit++; break;
+                                case 'izin': izin++; break;
+                                case 'alpa': alpa++; break;
+                            }
+                        }
+                    });
+
+                    message += `${index + 1}. ${student.name.toUpperCase()}\n`;
+                    message += `   HADIR : ${hadir}\n`;
+                    message += `   SAKIT : ${sakit}\n`;
+                    message += `   IZIN  : ${izin}\n`;
+                    message += `   ALPA  : ${alpa}\n\n`;
+                });
+            }
+
+            message += `\n\nDikirim oleh aplikasi ABSEN DIGITAL by: unman`;
+
+            return message;
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97cc2e3997acfe84',t:'MTc1NzQ3ODUyNy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
